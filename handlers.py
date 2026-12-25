@@ -1,3 +1,4 @@
+import logging
 from datetime import datetime, timezone
 from aiogram import Router, F
 from aiogram.filters import CommandStart, Command
@@ -5,7 +6,7 @@ from aiogram.types import Message, CallbackQuery
 from aiogram.fsm.state import StatesGroup, State
 from aiogram.fsm.context import FSMContext
 from aiogram.utils.keyboard import InlineKeyboardBuilder
-from config import FORCE_JOIN, FORCE_JOIN_GROUP, DEVELOPER_USERNAME, ADMIN_IDS
+from config import REQUIRED_CHATS, DEVELOPER_USERNAME, ADMIN_IDS
 from db import users, accounts, events
 from keyboards import main_menu, back_menu, join_keyboard
 
@@ -15,13 +16,16 @@ class AddAccount(StatesGroup):
     label = State()
 
 async def membership_ok(bot, user_id: int) -> bool:
-    required = FORCE_JOIN + ([FORCE_JOIN_GROUP] if FORCE_JOIN_GROUP else [])
-    for chat in required:
+    for chat in REQUIRED_CHATS:
         try:
-            member = await bot.get_chat_member(chat_id=chat, user_id=user_id)
+            member = await bot.get_chat_member(chat_id=chat["id"], user_id=user_id)
             if member.status in ("left", "kicked"):
                 return False
+            # A restricted user may no longer be in the chat.
+            if member.status == "restricted" and not member.is_member:
+                return False
         except Exception:
+            logging.warning("Membership check failed for %s", chat["id"], exc_info=True)
             # Fail closed: a misconfigured bot/admin permission must not bypass the gate.
             return False
     return True

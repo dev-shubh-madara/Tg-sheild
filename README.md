@@ -22,7 +22,7 @@ This project deliberately does **not** collect Telegram OTPs, passwords, API has
 
 ## Heroku deployment
 1. Create a Heroku app.
-2. In **Settings → Config Vars**, set `BOT_TOKEN`, `MONGO_URI`, `DB_NAME`, `ADMIN_IDS`, `FORCE_JOIN`, `FORCE_JOIN_GROUP`, and `DEVELOPER_USERNAME`.
+2. In **Settings → Config Vars**, set `BOT_TOKEN`, `MONGO_URI`, `DB_NAME`, `ADMIN_IDS`, `DEVELOPER_USERNAME` and the force-join variables listed below.
 3. Push this repository to GitHub and connect it to Heroku, or deploy with the Heroku CLI.
 4. Ensure the `worker` process is enabled in **Resources**. This bot uses long polling and does not need a web dyno.
 5. Check logs with `heroku logs --tail`.
@@ -40,7 +40,19 @@ heroku ps:scale worker=1
 ```
 
 ## Force-join configuration
-Use public usernames such as `@channelname` or numeric chat IDs. The bot must be an administrator in every required chat so Telegram allows membership checks. If a membership check fails because the chat is misconfigured, the bot intentionally denies access until fixed.
+Each required chat has two variables: the ID is used to check membership, the link is used on the Join button.
+
+| Chat | ID | Link |
+|---|---|---|
+| Channel 1 | `FORCE_JOIN_CHANNEL_1_ID` | `FORCE_JOIN_CHANNEL_1_LINK` |
+| Channel 2 | `FORCE_JOIN_CHANNEL_2_ID` | `FORCE_JOIN_CHANNEL_2_LINK` |
+| Group | `FORCE_JOIN_GROUP_ID` | `FORCE_JOIN_GROUP_LINK` |
+
+- Private chat: set the numeric ID (`-100...`) and an invite link.
+- Public chat: set the `@username` as the ID. The link can be left empty.
+- Leave both variables empty to skip a chat.
+
+The bot must be an administrator in every required chat. If a check fails, access is denied and the reason is written to the logs.
 
 ## Admin commands
 - `/stats` — user and saved-label counts
